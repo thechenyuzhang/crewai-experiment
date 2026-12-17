@@ -1,65 +1,49 @@
-#!/usr/bin/env python
-import sys
-import warnings
-
+"""Command entry points for the sequential research and reporting crew."""
+import argparse
 from datetime import datetime
 
-from crewai_experiment.crew import CrewaiExperiment
 
-warnings.filterwarnings("ignore", category=SyntaxWarning, module="pysbd")
+def inputs():
+    """Supply the variables referenced by the research task in every entry point."""
+    return {"topic": "AI LLMs", "current_year": str(datetime.now().year)}
 
-# This main file is intended to be a way for you to run your
-# crew locally, so refrain from adding unnecessary logic into this file.
-# Replace with inputs you want to test with, it will automatically
-# interpolate any tasks and agents information
+
+def make_crew():
+    # Argument errors and --help should work even without the model stack.
+    from crewai_experiment.crew import CrewaiExperiment
+
+    return CrewaiExperiment().crew()
+
+
+def iterations(value):
+    count = int(value)
+    if count < 1:
+        raise argparse.ArgumentTypeError("iterations must be positive")
+    return count
+
 
 def run():
-    """
-    Run the crew.
-    """
-    inputs = {
-        'topic': 'AI LLMs',
-        'current_year': str(datetime.now().year)
-    }
-    
-    try:
-        CrewaiExperiment().crew().kickoff(inputs=inputs)
-    except Exception as e:
-        raise Exception(f"An error occurred while running the crew: {e}")
+    make_crew().kickoff(inputs=inputs())
 
 
 def train():
-    """
-    Train the crew for a given number of iterations.
-    """
-    inputs = {
-        "topic": "AI LLMs"
-    }
-    try:
-        CrewaiExperiment().crew().train(n_iterations=int(sys.argv[1]), filename=sys.argv[2], inputs=inputs)
+    parser = argparse.ArgumentParser(description="Train the research crew.")
+    parser.add_argument("count", type=iterations)
+    parser.add_argument("filename")
+    args = parser.parse_args()
+    make_crew().train(n_iterations=args.count, filename=args.filename, inputs=inputs())
 
-    except Exception as e:
-        raise Exception(f"An error occurred while training the crew: {e}")
 
 def replay():
-    """
-    Replay the crew execution from a specific task.
-    """
-    try:
-        CrewaiExperiment().crew().replay(task_id=sys.argv[1])
+    parser = argparse.ArgumentParser(description="Resume from a saved task ID.")
+    parser.add_argument("task_id")
+    args = parser.parse_args()
+    make_crew().replay(task_id=args.task_id)
 
-    except Exception as e:
-        raise Exception(f"An error occurred while replaying the crew: {e}")
 
 def test():
-    """
-    Test the crew execution and returns the results.
-    """
-    inputs = {
-        "topic": "AI LLMs"
-    }
-    try:
-        CrewaiExperiment().crew().test(n_iterations=int(sys.argv[1]), openai_model_name=sys.argv[2], inputs=inputs)
-
-    except Exception as e:
-        raise Exception(f"An error occurred while testing the crew: {e}")
+    parser = argparse.ArgumentParser(description="Evaluate the research crew.")
+    parser.add_argument("count", type=iterations)
+    parser.add_argument("model")
+    args = parser.parse_args()
+    make_crew().test(n_iterations=args.count, openai_model_name=args.model, inputs=inputs())

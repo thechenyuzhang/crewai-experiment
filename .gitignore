@@ -1,3 +1,11 @@
 .env
 __pycache__/
 .DS_Store
+
+# Local development files
+*.py[cod]
+.venv/
+.pytest_cache/
+.env.*
+!.env.example
+!.env.sample
